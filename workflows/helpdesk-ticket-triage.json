@@ -1,0 +1,70 @@
+{
+  "name": "Helpdesk ticket triage",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "0788873f-62c4-43a8-ad49-e4fc9e8da804",
+      "name": "When clicking Execute Workflow",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { category: 'connectivity', priority: 'high' } }, { json: { category: 'other' } }];"
+      },
+      "id": "ec1d4857-d5e0-4727-9985-ceceafe43145",
+      "name": "Sample tickets",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map(({ json }) => {\n  const categories = {\n    connectivity: 'network',\n    access: 'identity',\n    workstation: 'desktop',\n  };\n  const category = typeof json.category === 'string'\n    ? json.category.trim().toLowerCase()\n    : '';\n  const priority = typeof json.priority === 'string'\n    ? json.priority.trim().toLowerCase()\n    : '';\n  const knownCategory = Object.prototype.hasOwnProperty.call(categories, category);\n  const knownPriority = ['low', 'normal', 'high'].includes(priority);\n  return {\n    json: {\n      queue: knownCategory ? categories[category] : 'helpdesk',\n      priority: knownPriority ? priority : 'normal',\n      reviewRequired: !knownCategory || !knownPriority,\n    },\n  };\n});"
+      },
+      "id": "abe95cab-96c6-4147-8627-62831f47c294",
+      "name": "Route tickets",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "When clicking Execute Workflow": {
+      "main": [
+        [
+          {
+            "node": "Sample tickets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample tickets": {
+      "main": [
+        [
+          {
+            "node": "Route tickets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
