@@ -1,0 +1,770 @@
+{
+  "name": "Abertura de chamados Chatwoot e GLPI",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "chatwoot-glpi-chamados",
+        "options": {},
+        "authentication": "headerAuth"
+      },
+      "id": "be000e3b-5fa0-41ec-a298-7b2ef0ddb047",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -752,
+        1184
+      ],
+      "webhookId": "1539178b-6cbf-46a1-97d1-cd36d8a50d78"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b7eeb287-768d-4b0d-9897-a17b77e9e19e",
+              "name": "url",
+              "value": "https://chatwoot.example.invalid/api",
+              "type": "string"
+            },
+            {
+              "id": "98e62cec-558b-4689-96be-88505377bc56",
+              "name": "api_version",
+              "value": "v1",
+              "type": "string"
+            },
+            {
+              "id": "0d3a80e1-08fe-43e6-8c8d-c27d439c28cb",
+              "name": "account_id",
+              "value": "={{ $json.body.messages[0].account_id }}",
+              "type": "string"
+            },
+            {
+              "id": "69e9b2f7-80fc-4ab3-980f-5817fa5837eb",
+              "name": "id_conversations",
+              "value": "={{ $json.body.messages[0].conversation_id }}",
+              "type": "string"
+            },
+            {
+              "id": "b5b0c179-1362-4235-81c5-2e1faae27355",
+              "name": "phone_number",
+              "value": "={{ $json.body.meta.sender.phone_number.replace(\"+\", \"\") }}",
+              "type": "string"
+            },
+            {
+              "id": "empresa-contato-desempate",
+              "name": "empresa_contato",
+              "value": "={{ typeof $json.body?.meta?.sender?.additional_attributes?.company_name === \"string\" ? $json.body.meta.sender.additional_attributes.company_name.trim() : \"\" }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2a3ec4d7-b14c-47aa-8c6d-ed8d87da94ee",
+      "name": "Dados",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -176,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}/{{ $json.api_version }}/accounts/{{ $json.account_id }}/conversations/{{ $json.id_conversations }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpTemplatedCustomAuth",
+        "options": {
+          "pagination": {
+            "pagination": {
+              "parameters": {
+                "parameters": [
+                  {
+                    "name": "before",
+                    "value": "={{ $response?.body?.payload?.length ? Math.min(...$response.body.payload.map(m => Number(m.id))) : 9007199254740991 }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ $response.body.payload.length === 0 }}"
+            }
+          }
+        }
+      },
+      "id": "5b12c51c-5b34-4bc9-924b-11ea68449388",
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const paginas = $input.all().flatMap(item => Array.isArray(item.json) ? item.json : [item.json]).map(item => item.body ?? item);\nconst dados = paginas[0];\nconst contato = $('Webhook').first().json.body?.meta?.sender;\nconst nomeContato = contato?.name?.trim() || dados?.meta?.contact?.name?.trim() || 'Cliente';\nconst mensagens = [...new Map(paginas.flatMap(pagina => pagina.payload ?? []).map(msg => [msg.id, msg])).values()]\n  .filter(msg => msg && msg.private !== true && [0, 1].includes(Number(msg.message_type)) && typeof msg.content === 'string' && msg.content.trim())\n  .sort((a, b) => Number(a.id) - Number(b.id));\nconst pergunta = /descrev[ae]\\s+(?:resumidamente\\s+)?(?:o\\s+)?(?:seu\\s+)?problema/i;\nconst automaticas = /confirmar cadastro|cadastro (?:conclu[ií]do|realizado)|ainda n[aã]o possui cadastro|complete as informaç[oõ]es|n8nwebhook\\.g2acloud\\.app\\.br\\/form\\/|registramos sua solicitaç[aã]o|finalizamos o atendimento|agradecemos sua mensagem|n[aã]o estamos dispon[ií]veis no momento|recebemos sua mensagem|pr[oó]ximo expediente/i;\nconst automatica = msg => automaticas.test(msg.content) || Boolean(msg.content_attributes?.automation_rule_id) || msg.sender?.type === 'agent_bot' || msg.content_attributes?.kanban_source === 'flow';\nconst indicePergunta = mensagens.findLastIndex(msg => Number(msg.message_type) === 1 && pergunta.test(msg.content));\nconst indiceRelato = indicePergunta < 0 ? -1 : mensagens.findIndex((msg, i) => i > indicePergunta && Number(msg.message_type) === 0 && !automatica(msg));\nconst semRelato = indiceRelato < 0;\nconst descricao = semRelato ? '' : mensagens[indiceRelato].content.trim();\nconst cadastro = /confirmar cadastro|cadastro (?:conclu[ií]do|realizado)|ainda n[aã]o possui cadastro|complete as informaç[oõ]es|n8nwebhook\\.g2acloud\\.app\\.br\\/form\\//i;\nconst mensagensDoHistorico = mensagens.filter((_, i) => i !== indiceRelato);\nconst acompanhamentos = mensagensDoHistorico\n  .filter(msg => !cadastro.test(msg.content))\n  .map(msg => {\n    const cliente = Number(msg.message_type) === 0;\n    const aviso = automatica(msg);\n    return {\n      papel: aviso ? 'Mensagem automática' : cliente ? 'Usuário' : 'Agente',\n      autor: msg.sender?.name?.trim() || (cliente ? nomeContato : aviso ? 'Atendimento' : 'Agente'),\n      texto: msg.content.trim(),\n    };\n  });\nconst historico = acompanhamentos.map(({ papel, autor, texto }) => papel + ' — ' + autor + ': ' + texto).join('\\n\\n');\nconst tituloFinal = semRelato ? 'Atendimento sem relato específico — ' + nomeContato : descricao.replace(/\\s+/g, ' ');\nconst descricaoFinal = semRelato ? 'Nenhum relato específico do problema foi identificado. Histórico da conversa:\\n\\n' + (historico || 'Nenhuma mensagem pública de texto disponível.') : descricao;\nreturn [{ json: { titulo: tituloFinal.slice(0, 255), descricao: descricaoFinal, acompanhamentos: semRelato ? [] : acompanhamentos } }];"
+      },
+      "id": "22df4339-f230-468a-ae97-3b1d7c978c45",
+      "name": "Code",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        160,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b0b2e670-774e-4d14-8523-5dbee381e7c5",
+              "name": "glpi_api_url",
+              "value": "https://glpi.example.invalid/apirest.php",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c61a9746-ed5f-443d-97a8-1add1b0e1a7f",
+      "name": "Dados GLPI",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        336,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.glpi_api_url }}/initSession",
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth"
+      },
+      "id": "e6967520-d35e-47b8-8e25-4d891833d7d8",
+      "name": "GLPI initSession",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -352,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Dados GLPI').item.json.glpi_api_url }}/search/User/",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "criteria[0][field]",
+              "value": "11"
+            },
+            {
+              "name": "criteria[0][searchtype]",
+              "value": "contains"
+            },
+            {
+              "name": "criteria[0][value]",
+              "value": "={{ $('Dados').item.json.phone_number }}"
+            },
+            {
+              "name": "forcedisplay[0]",
+              "value": "1"
+            },
+            {
+              "name": "forcedisplay[1]",
+              "value": "2"
+            },
+            {
+              "name": "forcedisplay[2]",
+              "value": "77"
+            },
+            {
+              "name": "forcedisplay[3]",
+              "value": "9"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Session-Token",
+              "value": "={{ $json.session_token }}"
+            }
+          ]
+        },
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth"
+      },
+      "id": "a12b3fb0-55b8-4698-b677-02586b6febd7",
+      "name": "Busca user",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -176,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ (() => {\n        const busca = $json;\n        const usuarios = Array.isArray(busca.data) ? busca.data : [];\n        const total = Number(busca.totalcount);\n        const empresa = String($('Dados').first().json.empresa_contato ?? '').trim();\n        const completa = Array.isArray(busca.data) && Number.isInteger(total) && total >= 0 && total === usuarios.length;\n        let candidatos = [];\n        let criterio = 'bloqueado';\n        let motivo = '';\n        if (!completa) {\n          motivo = 'Resposta de Busca user incompleta ou inconsistente; não é seguro desempatar uma página parcial.';\n        } else if (total === 0) {\n          motivo = 'Nenhum usuário encontrado para o telefone.';\n        } else if (total === 1) {\n          candidatos = usuarios;\n          criterio = 'telefone_unico';\n        } else if (!empresa) {\n          motivo = 'Múltiplos usuários encontrados e empresa do contato ausente; seleção bloqueada.';\n        } else {\n          candidatos = usuarios.filter(usuario => typeof usuario?.['77'] === 'string' && usuario['77'].trim() === empresa);\n          if (candidatos.length === 1) {\n            criterio = 'telefone_e_empresa_exata';\n          } else {\n            motivo = candidatos.length === 0\n              ? 'Nenhum dos usuários encontrados tem entidade exatamente igual à empresa do contato.'\n              : 'Mais de um usuário tem entidade exatamente igual à empresa do contato; ambiguidade permanece.';\n          }\n        }\n        const usuarioValido = candidatos.length === 1 && candidatos.every(usuario => ['number', 'string'].includes(typeof usuario?.['2']) && String(usuario['2']).trim() !== '' && Number.isInteger(Number(usuario['2'])) && Number(usuario['2']) > 0);\n        const raizSelecionada = usuarioValido && candidatos.some(usuario => usuario?.['77'] === 'Root entity');\n        const fallbackRaiz = !usuarioValido && usuarios.some(usuario => usuario?.['77'] === 'Root entity');\n        return JSON.stringify({\n          ...busca,\n          usar_entidade_raiz: raizSelecionada || fallbackRaiz,\n          sem_requerente: fallbackRaiz,\n          totalcount_original: busca.totalcount ?? null,\n          usuarios_encontrados: usuarios,\n          empresa_contato: empresa,\n          criterio_selecao: fallbackRaiz ? 'entidade_raiz_sem_requerente' : criterio,\n          motivo_bloqueio: motivo,\n          totalcount: candidatos.length,\n          count: candidatos.length,\n          data: candidatos,\n        });\n      })() }}",
+        "options": {}
+      },
+      "id": "8c83b6b3-9493-46e8-b036-9b0ee14dfe76",
+      "name": "Resolver usuário por empresa",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        48,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.usar_entidade_raiz === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1c00a5e0-f5a0-47df-b3d4-fed2b4030abc",
+      "name": "Usar entidade raiz?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -96,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\"totalcount\":1,\"count\":1,\"data\":[{\"2\":0}]}",
+        "options": {}
+      },
+      "id": "2476fe9a-8f37-4d90-b3a1-b3789927269c",
+      "name": "Definir entidade raiz",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        400,
+        -128
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ Array.isArray($json.data) && $json.data.length === 1 && Number($json.totalcount) === 1 && [\"number\", \"string\"].includes(typeof $json.data?.[0]?.[\"2\"]) && String($json.data?.[0]?.[\"2\"]).trim() !== \"\" && Number.isInteger(Number($json.data?.[0]?.[\"2\"])) && Number($json.data?.[0]?.[\"2\"]) >= 0 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "010e5c86-dc86-4bff-95eb-ba4da9e75761",
+      "name": "Entidade única e válida?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        640,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ Array.isArray($json.data) && $json.data.length === 1 && Number($json.totalcount) === 1 && Number.isInteger(Number($json.data?.[0]?.[\"2\"])) && Number($json.data?.[0]?.[\"2\"]) > 0 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "607455ad-05b6-4aad-8837-7baae7863f83",
+      "name": "Usuário único e válido?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        128,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Dados GLPI').item.json.glpi_api_url }}/search/Entity/",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "criteria[0][field]",
+              "value": "14"
+            },
+            {
+              "name": "criteria[0][searchtype]",
+              "value": "contains"
+            },
+            {
+              "name": "criteria[0][value]",
+              "value": "={{ $json.data[0]['77'] }}"
+            },
+            {
+              "name": "forcedisplay[0]",
+              "value": "2"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Session-Token",
+              "value": "={{ $('GLPI initSession').item.json.session_token }}"
+            }
+          ]
+        },
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth"
+      },
+      "id": "00d92bac-30a3-4926-b094-42fb93181701",
+      "name": "Busca entidade",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        400,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "={{ ($json.motivo_bloqueio || \"ID de usuário inválido após aplicar a regra de seleção.\") + \" Fluxo interrompido antes de consultar a entidade ou criar o chamado.\" }}"
+      },
+      "id": "3f2420b2-5d32-4123-b0a3-3e70b3622124",
+      "name": "Interromper busca de usuário",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        544,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Dados GLPI').item.json.glpi_api_url }}/Ticket/",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Session-Token",
+              "value": "={{ $('GLPI initSession').item.json.session_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ (() => {\n  const busca = $('Resolver usuário por empresa').first().json;\n  const usuarios = busca.data ?? [];\n  const id = Number(usuarios[0]?.['2']);\n  const fallbackRaiz = busca.usar_entidade_raiz === true && busca.sem_requerente === true;\n  if (!fallbackRaiz && (Number(busca.totalcount ?? usuarios.length) !== 1 || !Number.isInteger(id) || id <= 0)) {\n    throw new Error('A busca pelo telefone precisa retornar um único usuário válido no GLPI.');\n  }\n  const relato = $('Code').first().json;\n  const contato = $('Webhook').first().json.body?.meta?.sender ?? {};\n  const quebra = String.fromCharCode(10);\n  const observacao = fallbackRaiz ? [\n    'REVISÃO MANUAL NECESSÁRIA: chamado aberto na entidade raiz, sem vincular usuário como requerente devido à ambiguidade ou inconsistência cadastral.',\n    'Contato: ' + (contato.name ?? '') + ' | Telefone: ' + (contato.phone_number ?? ''),\n    'Empresa informada: ' + (busca.empresa_contato ?? ''),\n    'Motivo: ' + (busca.motivo_bloqueio || 'Não foi possível identificar um único usuário válido.'),\n    'Cadastros candidatos retornados pelo GLPI:',\n    JSON.stringify(busca.usuarios_encontrados ?? [], null, 2),\n  ].join(quebra) : '';\n  const chamado = {\n    entities_id: $json.data[0]['2'],\n    name: relato.titulo,\n    content: observacao ? relato.descricao + quebra + quebra + observacao : relato.descricao,\n    requesttypes_id: 7\n  };\n  return JSON.stringify({ input: [chamado] });\n})() }}",
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth"
+      },
+      "id": "da18aaf1-4e0c-48a2-bb10-148dba1459c7",
+      "name": "HTTP Request2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        576,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $(\"Resolver usuário por empresa\").first().json.sem_requerente !== true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "373ccdb1-3ffb-4228-beda-33e5f01bfdee",
+      "name": "Vincular usuário selecionado?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1072,
+        -128
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Dados GLPI').first().json.glpi_api_url }}/Ticket_User",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Session-Token",
+              "value": "={{ $('GLPI initSession').first().json.session_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ input: { tickets_id: Number($json.id), users_id: Number($('Resolver usuário por empresa').first().json.data[0]['2']), type: 1, use_notification: 0 } }) }}",
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth"
+      },
+      "id": "b3a5c2f4-6248-4416-8a55-77f14903c748",
+      "name": "Vincular requerente",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        752,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const { acompanhamentos } = $('Code').first().json;\nif (!acompanhamentos.length) return [];\nconst ticketId = Number($('HTTP Request2').first().json.id);\nif (!Number.isInteger(ticketId) || ticketId <= 0) throw new Error('ID do chamado inválido.');\nreturn [{ json: { input: acompanhamentos.map(({ papel, autor, texto }) => ({\n  itemtype: 'Ticket',\n  items_id: ticketId,\n  content: papel + ' — ' + autor + ': ' + texto,\n  is_private: 0,\n})) } }];"
+      },
+      "id": "51350858-76d3-48e2-8bbd-fc40fb9e9a5a",
+      "name": "Preparar acompanhamentos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        48,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "={{ Number($json.totalcount) > 1 || (Array.isArray($json.data) && $json.data.length > 1) ? \"Busca entidade: múltiplas entidades encontradas. Fluxo interrompido antes de criar o chamado.\" : Number($json.totalcount) === 0 && (!Array.isArray($json.data) || $json.data.length === 0) ? \"Busca entidade: nenhuma entidade encontrada. Fluxo interrompido antes de criar o chamado.\" : \"Busca entidade: resposta inconsistente ou ID de entidade inválido. Fluxo interrompido antes de criar o chamado.\" }}"
+      },
+      "id": "b23153dc-dd3b-42a2-a43f-341c8ce64588",
+      "name": "Interromper busca de entidade",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        864,
+        -304
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Dados GLPI').first().json.glpi_api_url }}/ITILFollowup",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Session-Token",
+              "value": "={{ $('GLPI initSession').first().json.session_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify($json) }}",
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth"
+      },
+      "id": "e419db3d-386e-4cc1-b0f3-5f30e87de6aa",
+      "name": "Registrar acompanhamentos",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        256,
+        224
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Dados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dados": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Dados GLPI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dados GLPI": {
+      "main": [
+        [
+          {
+            "node": "GLPI initSession",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GLPI initSession": {
+      "main": [
+        [
+          {
+            "node": "Busca user",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Busca user": {
+      "main": [
+        [
+          {
+            "node": "Resolver usuário por empresa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolver usuário por empresa": {
+      "main": [
+        [
+          {
+            "node": "Usar entidade raiz?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Usar entidade raiz?": {
+      "main": [
+        [
+          {
+            "node": "Definir entidade raiz",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Usuário único e válido?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Definir entidade raiz": {
+      "main": [
+        [
+          {
+            "node": "Entidade única e válida?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Entidade única e válida?": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Interromper busca de entidade",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Usuário único e válido?": {
+      "main": [
+        [
+          {
+            "node": "Busca entidade",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Interromper busca de usuário",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Busca entidade": {
+      "main": [
+        [
+          {
+            "node": "Entidade única e válida?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request2": {
+      "main": [
+        [
+          {
+            "node": "Vincular usuário selecionado?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vincular usuário selecionado?": {
+      "main": [
+        [
+          {
+            "node": "Vincular requerente",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar acompanhamentos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vincular requerente": {
+      "main": [
+        [
+          {
+            "node": "Preparar acompanhamentos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar acompanhamentos": {
+      "main": [
+        [
+          {
+            "node": "Registrar acompanhamentos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

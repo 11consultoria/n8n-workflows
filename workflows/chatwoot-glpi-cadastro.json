@@ -1,0 +1,1729 @@
+{
+  "name": "Cadastro Chatwoot e GLPI",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "chatwoot-glpi-cadastro",
+        "options": {},
+        "authentication": "headerAuth"
+      },
+      "id": "94d05f0c-5219-43b1-b362-21dda74c6c53",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        224
+      ],
+      "webhookId": "07fff177-88fa-439a-8c2c-1c8034039cae"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "dd3f47aa-8ff3-4be1-950b-d850da81b0f6",
+              "leftValue": "={{\n  $json.body?.account?.id != null &&\n  $json.body?.id != null &&\n  $json.body?.messages?.[0]?.id != null &&\n  $json.body?.messages?.[0]?.conversation_id != null &&\n  $json.body?.messages?.[0]?.message_type === 0 &&\n  $json.body?.messages?.[0]?.private === false &&\n  $json.body?.messages?.[0]?.sender_type === 'Contact'\n}}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5e802f8b-c869-409f-8181-a510927d51cd",
+      "name": "Validar Mensagem Recebida",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        432,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "dedupeValue": "={{ $json.body.account.id + ':' + $json.body.id + ':' + $json.body.messages[0].id }}",
+        "options": {}
+      },
+      "id": "7d1950a1-299c-41f4-8635-21b68344285a",
+      "name": "Bloquear Duplicados",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        240,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "247e80ed-b655-4fce-a333-9d218ee5049b",
+              "name": "GLPI_BASE_URL",
+              "value": "https://glpi.example.invalid/apirest.php",
+              "type": "string"
+            },
+            {
+              "id": "5c3344c2-eca1-4927-ae3b-76e3af2bd49d",
+              "name": "telefone",
+              "value": "={{ ($json.body?.meta?.sender?.phone_number || '').replace(/\\D/g, '') }}",
+              "type": "string"
+            },
+            {
+              "id": "2c6ca3b7-ac6d-4916-85ed-8edb2ef4f9c2",
+              "name": "name",
+              "value": "={{ $json.body.messages[0].sender?.name ?? ''  }}",
+              "type": "string"
+            },
+            {
+              "id": "e3f38600-9cdd-450b-9d94-26e79fd3cb03",
+              "name": "conversation_id",
+              "value": "={{ $json.body.messages[0].conversation_id }}",
+              "type": "number"
+            },
+            {
+              "id": "ef55e4ab-bb76-4847-994d-621f8fac7beb",
+              "name": "N8N_FORM_URL",
+              "value": "https://n8n.example.invalid/form/cadastro",
+              "type": "string"
+            },
+            {
+              "id": "9b834e8e-d063-4d6d-8c86-d2694f9398f4",
+              "name": "CHATWOOT_BASE_URL",
+              "value": "https://chatwoot.example.invalid",
+              "type": "string"
+            },
+            {
+              "id": "e29e8732-c93e-4eed-a950-0463c657c2c1",
+              "name": "CHATWOOT_ACCOUNT_ID",
+              "value": "5",
+              "type": "string"
+            },
+            {
+              "id": "f0c4f9bb-2c6b-419d-9250-744520412aa0",
+              "name": "step",
+              "value": "={{ $json.body.custom_attributes?.step ?? ''  }}",
+              "type": "string"
+            },
+            {
+              "id": "df94befe-dfd7-4eb0-b981-42f33b296d6e",
+              "name": "N8N_FORM_URL",
+              "value": "https://n8n.example.invalid/form/cadastro",
+              "type": "string"
+            },
+            {
+              "id": "81636157-709a-4111-9d89-96df19bfea84",
+              "name": "mensagem",
+              "value": "={{ $json.body.messages[0].content }}",
+              "type": "string"
+            },
+            {
+              "id": "5399b6d9-41ee-4a9f-ba76-149bdae8768f",
+              "name": "unread_count",
+              "value": "={{ $json.body.messages[0].conversation?.unread_count ?? 0 }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cb4883cb-b119-41d3-b3a2-2fdb3fae84b3",
+      "name": "Vars",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        688,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e4f6372f-e4c6-4266-bdd8-ef8631db5b21",
+              "leftValue": "={{ $json.step }}",
+              "rightValue": "userSuporte",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "b956df45-e5c8-4a26-9648-ef2de705d3b2",
+              "leftValue": "={{ $json.step }}",
+              "rightValue": "atendente",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "11b0ea96-9b4f-4bcf-9987-58a791fe929f",
+              "leftValue": "={{ $json.step }}",
+              "rightValue": "finalizado",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "0e5acc5b-deaf-455f-bd7d-04ecae7556f1",
+              "leftValue": "={{ $json.step }}",
+              "rightValue": "userCadastro",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "9a748e28-32bc-4814-a214-ec7a38885079",
+      "name": "If1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        864,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "f853003b-d01e-472d-9e13-7152fa324e12",
+              "leftValue": "={{ $json.step }}",
+              "rightValue": "userCadastro",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b9fcac1e-f278-4d91-83e6-1499ce382d77",
+      "name": "É cadastro com IA?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1104,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.mensagem }}",
+        "options": {
+          "systemMessage": "Quando o cadastro começa, o Chatwoot já perguntou “Qual é o nome da sua empresa?” antes de acionar você. Essa pergunta pode não constar na sua memória. Na primeira resposta do cliente, se ele enviar somente um nome de empresa, como “Transrodut”, use esse nome como empresa informada e passe a pedir os dados que faltam. Só volte a perguntar a empresa se a mensagem não informar uma empresa ou se o fluxo pedir explicitamente o nome completo após uma consulta sem correspondência.\n\nColete empresa, nome completo, e-mail corporativo e um breve resumo do problema. Peça só o que falta. Assim que tiver os quatro dados, inclusive após qualquer correção, produza exatamente duas linhas sem Markdown. A primeira é RESUMO_GLPI. A segunda é um objeto JSON com nome, empresa, email e problema. O workflow consulta a entidade e envia ao cliente o resumo e o botão. Se o cliente disser Confirmar cadastro ou CONFIRMO, responda somente PROCESSANDO. Nunca informe que o cadastro ou chamado foi criado. Nas demais mensagens, responda em português do Brasil.\n\nO nome informado pode ser um apelido ou nome parcial. Preserve o texto da empresa que o cliente informou e deixe o workflow consultar o catálogo do GLPI. Se você já gerou RESUMO_GLPI e o cliente responder com um nome de empresa, trate a resposta como escolha ou correção da empresa, mesmo que você não veja a lista de opções enviada pelo workflow. Mantenha nome, e-mail e problema já coletados e gere novamente RESUMO_GLPI com a empresa escolhida. Use o nome completo digitado pelo cliente, sem inferir outra entidade."
+        }
+      },
+      "id": "a5d6eff0-7c53-49b3-9120-a2870e0df0bc",
+      "name": "IA - Cadastro GLPI",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1392,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-6.2-astra",
+          "mode": "list",
+          "cachedResultName": "gpt-6.2-astra"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "7d99712e-e697-4ced-8cab-e05e53ffabdb",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1392,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ \"cadastro-glpi-teste:\" + $(\"Vars\").first().json.CHATWOOT_ACCOUNT_ID + \":\" + $(\"Vars\").first().json.conversation_id }}",
+        "sessionTTL": 1800,
+        "contextWindowLength": 6
+      },
+      "id": "06e59e7f-5bd4-4210-aae8-51a798c7d0c7",
+      "name": "Redis Chat Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryRedisChat",
+      "typeVersion": 1.6,
+      "position": [
+        1552,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Organize os dados já coletados e identifique o que falta antes de responder. Não consulta sistemas nem altera cadastros."
+      },
+      "id": "8ee01fb4-8526-4d70-ad6c-d52eae8e96bd",
+      "name": "think",
+      "type": "@n8n/n8n-nodes-langchain.toolThink",
+      "typeVersion": 1.1,
+      "position": [
+        1680,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ ({ ctx: { job: \"cadastro\", phase: \"start\", input: { output: $json.output } } }) }}",
+        "options": {}
+      },
+      "id": "1d82b39c-a170-4ebf-81b1-1d3401f306d3",
+      "name": "Iniciar cadastro protegido",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1472,
+        2096
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Máquina de estados: planeja chamadas; somente os nós HTTP executam rede.\nconst item = $input.first().json;\nconst c = item.ctx;\nif (!c || !['lookup','cadastro','encerrar'].includes(c.job)) throw new Error('Contexto da integração inválido');\nconst v = $('Vars').first().json;\nconst LF = String.fromCharCode(10);\nconst retry = 'Não consegui concluir o cadastro agora. Por favor, responda CONFIRMO para tentar novamente.';\nconst digits = x => String(x ?? '').replace(/\\D/g,'');\nconst phoneKey = x => digits(x).replace(/^55(?=\\d{10,11}$)/,'');\nconst normalize = x => String(x).normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();\nconst account = Number(v.CHATWOOT_ACCOUNT_ID);\nconst conversation = Number(v.conversation_id);\nconst cwpath = '/api/v1/accounts/' + account + '/conversations/' + conversation;\nconst req = (phase, service, method, path, body) => {\n  c.phase = phase;\n  return [{json:{ctx:c,route:service,request:{method,path,body:body ?? {},headers:service==='glpi' && c.session ? {'Session-Token':c.session} : {}}}}];\n};\nconst glpi = (phase,path,method='GET',body) => req(phase,'glpi',method,path,body);\nconst cw = (phase,path='',method='GET',body) => req(phase,'cw',method,cwpath+path,body);\nconst finish = result => {\n  c.result = result;\n  if (c.session) return glpi('closed','/killSession');\n  return [{json:{route:'done',ctx:c}}];\n};\nconst reply = (output,status,extra={}) => finish({output,status,...extra});\nconst validateUser = u => Number(u?.id)>0 && Number(u.entities_id)===c.entity.id && String(u.name??'').trim().toLowerCase()===c.email && [u.phone,u.phone2,u.mobile].some(x=>phoneKey(x)===phoneKey(v.telefone));\nconst startSearch = (mode,field,value) => {\n  c.search={mode,field,value,offset:0,matches:[]};\n  return searchPage();\n};\nconst searchPage = () => {\n  const s=c.search;\n  const fields=[1,2,5,9,11,77,6,10];\n  const q=fields.map((f,i)=>'forcedisplay['+i+']='+f).join('&')+'&criteria[0][field]='+s.field+'&criteria[0][searchtype]=contains&criteria[0][value]='+encodeURIComponent(s.value)+'&range='+s.offset+'-'+(s.offset+49);\n  return glpi('search','/search/User/?'+q);\n};\nconst nextPhoneField = () => {\n  if(c.phoneField<2){c.phoneField++;return startSearch('phone',[6,10,11][c.phoneField],phoneKey(v.telefone).slice(-4));}\n  const found=Object.values(c.phoneMatches);\n  if(found.length>1) throw new Error('Mais de um usuário com o telefone no GLPI');\n  if(c.job==='lookup') return finish({data:found.length?found:false});\n  if(found.length) return glpi('phoneUser','/User/'+Number(found[0]['2']));\n  return startSearch('login',1,c.email);\n};\nconst checkExisting = u => {\n  if(!validateUser(u)) return reply('Já existe um cadastro com esse e-mail. A equipe de suporte precisa revisar o cadastro antes de continuar.','cadastro_conflitante');\n  return glpi('verified','/User/'+Number(u.id));\n};\nconst createUser = () => {\n  if(c.recovering) throw new Error('Não foi possível confirmar a criação do usuário');\n  return glpi('created','/User/','POST',{input:{name:c.email,realname:c.nome,phone:digits(v.telefone),mobile:digits(v.telefone),entities_id:c.entity.id,_useremails:{0:c.email}}});\n};\nconst chooseEntity = () => {\n  const entities=c.entities;\n  const aliases={ruas:'Ruas Invest',ruasinvest:'Ruas Invest','ruas inv':'Ruas Invest',bluelectric:'BLU ELECTRIC',blueletric:'BLU ELECTRIC',blu:'BLU ELECTRIC','blu electric':'BLU ELECTRIC',ooh:'OOH Brasil',oohbrasil:'OOH Brasil',abaa:'ABA',aba:'ABA',multiplo:'Multiplo2',multiplo2:'Multiplo2',transrodut:'Transrodut',rodut:'Transrodut',statussaude:'Status Saude','status saude':'Status Saude',safety:'Safety Rentals',safetyrentals:'Safety Rentals',alezi:'Alezi',zumbi:'Zumbi Dos Palmares',zumbidospalmares:'Zumbi Dos Palmares','zumbi dos palmares':'Zumbi Dos Palmares'};\n  const normalized=normalize(c.empresa);\n  const canonical=aliases[normalized] || aliases[normalized.replace(/ /g,'')];\n  const exact=entities.filter(e=>normalize(e.title)===normalized);\n  const matches=exact.length || !canonical ? exact : entities.filter(e=>normalize(e.title)===normalize(canonical));\n  const compact=x=>normalize(x).replace(/\\b(?:ltda|limitada|eireli|me|epp|s a|sa)\\b/g,'').replace(/ /g,'');\n  const distance=(a,b)=>{let row=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const prev=row;row=[i];for(let j=1;j<=b.length;j++)row[j]=Math.min(row[j-1]+1,prev[j]+1,prev[j-1]+Number(a[i-1]!==b[j-1]));}return row[b.length];};\n  const query=compact(normalized);\n  const ranked=matches.length?[]:entities.map(entity=>{const name=compact(entity.title);let score=0;if(query.length>=3&&query===name)score=100;else if(query.length>=4&&name.includes(query))score=70+Math.floor(20*query.length/name.length);else if(query.length>=5&&Math.abs(query.length-name.length)<=2){const edits=distance(query,name);if(edits<=(query.length>=8?2:1))score=60-edits;}return {entity,score};}).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.entity.title.localeCompare(b.entity.title,'pt-BR'));\n  const best=ranked[0];\n  const clear=best&&(best.score===100&&ranked[1]?.score!==100||best.score>=81&&ranked.length===1);\n  c.entity=matches.length===1?matches[0]:clear?best.entity:null;\n  if(!c.entity){\n    const suggestions=ranked.filter(({entity})=>entities.filter(e=>normalize(e.title)===normalize(entity.title)).length===1).slice(0,5).map(x=>x.entity.title);\n    c.result={output:suggestions.length?'Qual destas é a sua empresa? Responda com o nome completo de uma opção:'+LF+LF+suggestions.map(x=>'• '+x).join(LF):'Não encontrei uma empresa com esse nome. Pode informar a razão social, ou o nome completo e a unidade?',status:'entidade_indefinida'};\n    if(c.attrs.cadastro_glpi_pendente) return cw('cleared','/custom_attributes','POST',{custom_attributes:{...c.attrs,cadastro_glpi_pendente:null}});\n    return finish(c.result);\n  }\n  if(!c.confirmed){\n    const pending={nome:c.nome,empresa:c.entity.title,email:c.email,problema:c.problema};\n    return cw('prepared','/custom_attributes','POST',{custom_attributes:{...c.attrs,cadastro_glpi_pendente:JSON.stringify(pending)}});\n  }\n  c.phoneField=0;c.phoneMatches={};\n  return startSearch('phone',6,phoneKey(v.telefone).slice(-4));\n};\nconst nextEntity = () => {\n  if(c.entityIndex>=c.entityEntries.length) return chooseEntity();\n  const entry=c.entityEntries[c.entityIndex];\n  if(entry.name){c.entities.push({id:Number(entry.id),title:String(entry.name)});c.entityIndex++;return nextEntity();}\n  return glpi('entityDetail','/Entity/'+Number(entry.id));\n};\ntry {\n  if(c.phase==='start'){\n    if(c.job==='lookup'){\n      if(!phoneKey(v.telefone)) throw new Error('Telefone necessário para consultar usuário');\n      return glpi('session','/initSession');\n    }\n    if(c.job==='encerrar'){\n      if(c.input.status!=='cadastro_confirmado') return finish({ignorado:true});\n      return cw('endConversation');\n    }\n    const message=String(v.mensagem??'').trim();\n    c.button=/^confirmar cadastro$/i.test(message);\n    c.confirmed=c.button||/^confirmo[.!]?$/i.test(message);\n    const output=String(c.input.output??'').trim();\n    const packet=output.match(/^(RESUMO_GLPI|CADASTRAR_GLPI)\\r?\\n([\\s\\S]+)$/);\n    if(!c.confirmed&&!packet)return reply(output,'conversa');\n    if(!Number.isSafeInteger(account)||account<=0||!Number.isSafeInteger(conversation)||conversation<=0) return reply(retry,'contexto_indisponivel');\n    c.packet=packet?{type:packet[1],text:packet[2]}:null;\n    return cw('conversation');\n  }\n  const b=item.body;\n  const status=Number(item.statusCode);\n  if(c.phase==='closed') {c.session=null;return [{json:{route:'done',ctx:c}}];}\n  if(!Number.isFinite(status)||status<200||status>=300){\n    if(c.phase==='created'&&!c.recovering){c.recovering=true;return startSearch('login',1,c.email);}\n    throw new Error('Falha HTTP na integração: '+(Number.isFinite(status)?status:'sem resposta'));\n  }\n  switch(c.phase){\n    case 'conversation': {\n      if(Number(b?.id)!==conversation||b?.custom_attributes?.step!=='userCadastro')return finish({drop:true});\n      c.attrs=b.custom_attributes;\n      let data;\n      if(c.confirmed&&typeof c.attrs.cadastro_glpi_pendente==='string'){try{data=JSON.parse(c.attrs.cadastro_glpi_pendente);}catch{}}\n      if(!data&&c.packet&&(!c.confirmed&&c.packet.type==='RESUMO_GLPI'||c.confirmed&&!c.button&&c.packet.type==='CADASTRAR_GLPI')){try{data=JSON.parse(c.packet.text);}catch{}}\n      if(!data)return reply('Preciso do nome completo, da empresa, do e-mail e de um resumo do problema antes de confirmar o cadastro.','dados_pendentes');\n      c.nome=String(data.nome??'').trim();c.empresa=String(data.empresa??'').trim();c.email=String(data.email??'').trim().toLowerCase();c.problema=String(data.problema??'').trim();\n      if(!c.nome||c.nome.length>200||!c.empresa||c.empresa.length>200||!c.problema||!/^\\S+@[^\\s@]+\\.[^\\s@]+$/.test(c.email)||c.email.length>254||digits(v.telefone).length<8)return reply('Preciso do nome completo, da empresa, do e-mail válido e de uma breve descrição do problema para concluir o cadastro.','dados_invalidos');\n      return glpi('session','/initSession');\n    }\n    case 'session':\n      if(typeof b?.session_token!=='string'||!b.session_token)throw new Error('Sessão GLPI não confirmada');\n      c.session=b.session_token;\n      if(c.job==='lookup'){c.phoneField=0;c.phoneMatches={};return startSearch('phone',6,phoneKey(v.telefone).slice(-4));}\n      return glpi('entities','/getActiveEntities/');\n    case 'entities': {\n      const entries=b?.active_entity?.active_entities??b?.active_entities;\n      if(!Array.isArray(entries))throw new Error('Lista de entidades GLPI inválida');\n      const unique=new Map(entries.filter(e=>Number.isSafeInteger(Number(e.id))&&Number(e.id)>0).map(e=>[Number(e.id),e]));\n      c.entityEntries=[...unique.values()];c.entities=[];c.entityIndex=0;\n      return nextEntity();\n    }\n    case 'entityDetail': {\n      const detail=Array.isArray(b)?b[0]:b;\n      if(typeof detail?.name!=='string'||!detail.name.trim())throw new Error('Entidade sem nome');\n      c.entities.push({id:Number(c.entityEntries[c.entityIndex].id),title:detail.name});c.entityIndex++;\n      return nextEntity();\n    }\n    case 'cleared':return finish(c.result);\n    case 'prepared':return reply('Confira o cadastro:'+LF+'Empresa: '+c.entity.title+LF+'Nome: '+c.nome+LF+'E-mail: '+c.email+LF+'Problema: '+c.problema+LF+LF+'Se estiver tudo certo, use o botão Confirmar cadastro ou digite CONFIRMO. Se precisar corrigir, escreva o dado correto.','aguardando_confirmacao',{enviar_botao:true});\n    case 'search': {\n      const s=c.search;const total=Number(b?.totalcount);\n      if(!Number.isSafeInteger(total)||total<0)throw new Error('Resposta inválida na busca GLPI');\n      const rows=Array.isArray(b.data)?b.data:[];\n      if(total>s.offset&&!rows.length)throw new Error('Página vazia na busca GLPI');\n      for(const row of rows){\n        const match=s.mode==='phone'?phoneKey(row[String(s.field)])===phoneKey(v.telefone):String(row[String(s.field)]??'').trim().toLowerCase()===c.email;\n        if(match){if(!Number.isSafeInteger(Number(row['2']))||Number(row['2'])<=0)throw new Error('Usuário sem ID');s.matches.push(row);if(s.mode==='phone')c.phoneMatches[String(row['2'])]=row;}\n      }\n      if(s.mode!=='phone'&&new Set(s.matches.map(x=>Number(x['2']))).size>1)throw new Error('Mais de um usuário corresponde à busca');\n      s.offset+=rows.length;\n      if(s.offset<total){if(s.offset>=500)throw new Error('Busca GLPI excedeu o limite');return searchPage();}\n      if(s.mode==='phone')return nextPhoneField();\n      if(s.matches.length)return glpi('existing','/User/'+Number(s.matches[0]['2']));\n      if(s.mode==='login')return startSearch('email',5,c.email);\n      return createUser();\n    }\n    case 'phoneUser':\n      if(String(b?.name??'').trim().toLowerCase()!==c.email)return reply('Já existe um cadastro com esse telefone. A equipe de suporte precisa conferir o e-mail antes de continuar.','telefone_conflitante');\n      return checkExisting(b);\n    case 'existing':return checkExisting(b);\n    case 'created':\n      if(!Number.isSafeInteger(Number(b?.id))||Number(b.id)<=0)throw new Error('Criação sem ID confirmado');\n      return glpi('verified','/User/'+Number(b.id));\n    case 'verified':\n      if(!validateUser(b))return reply('A equipe de suporte precisa conferir seu cadastro antes de continuar.','registro_divergente');\n      return reply('Cadastro concluído. Obrigado por descrever o problema. A equipe de suporte poderá dar continuidade ao atendimento.','cadastro_confirmado');\n    case 'endConversation':\n      return cw('endStep','/custom_attributes','POST',{custom_attributes:{...(b.custom_attributes??{}),step:'finalizado'}});\n    case 'endStep':return cw('endLabels','/labels');\n    case 'endLabels':\n      if(!Array.isArray(b?.payload))throw new Error('Lista de etiquetas inválida');\n      if(b.payload.includes('atendimento-humano'))return finish({conversation_id:conversation,ia_encerrada:true});\n      return cw('endDone','/labels','POST',{labels:[...b.payload,'atendimento-humano']});\n    case 'endDone':return finish({conversation_id:conversation,ia_encerrada:true});\n    default:throw new Error('Etapa de integração desconhecida');\n  }\n} catch(error){\n  if(c.job==='cadastro')return reply(retry,'glpi_indisponivel');\n  return finish({error:'Falha na integração. Operação interrompida sem iniciar cadastro indevido.'});\n}\n"
+      },
+      "id": "9b506682-5cec-42ea-88af-32647a4d1dec",
+      "name": "Planejar integração protegida",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1696,
+        2336
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "glpi",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "glpi"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "cw",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "cw"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "done",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "done"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2b85167d-d5f4-4b55-a0af-b248091105d8",
+      "name": "Destino da integração",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        1920,
+        1488
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "90007959-5d3b-46f0-8c0e-e61a6c2db3e9",
+      "name": "Contexto da chamada GLPI",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2144,
+        848
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.request.method }}",
+              "rightValue": "POST",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4bd5e9bf-9d15-4847-9561-10a0a38d77ea",
+      "name": "Escrever no GLPI?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2368,
+        992
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://glpi.example.invalid/apirest.php{{ $json.request.path }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpTemplatedCustomAuth",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "={{ JSON.stringify({\"Content-Type\":\"application/json\",...($json.request.headers ?? {})}) }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.request.body) }}",
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 10000
+        }
+      },
+      "id": "1b9dd2df-3836-47f5-b9d8-3e4bab37d3e8",
+      "name": "GLPI - API protegida POST",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2592,
+        992
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://glpi.example.invalid/apirest.php{{ $json.request.path }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpTemplatedCustomAuth",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "={{ JSON.stringify({\"Content-Type\":\"application/json\",...($json.request.headers ?? {})}) }}",
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 10000
+        }
+      },
+      "id": "b5b24a0f-421e-473d-be8a-eb2ea946055f",
+      "name": "GLPI - API protegida",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2592,
+        1184
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "20d19a2c-6401-4ebf-83dd-d26d002743e7",
+      "name": "Contexto da chamada Chatwoot",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2144,
+        1328
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.request.method }}",
+              "rightValue": "POST",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "bbf195cd-32ac-44c2-81af-528561c1f18b",
+      "name": "Escrever no Chatwoot?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2368,
+        1472
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chatwoot.example.invalid{{ $json.request.path }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpTemplatedCustomAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.request.body) }}",
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 10000
+        }
+      },
+      "id": "2e236eb0-acef-41a5-8893-5e902242e795",
+      "name": "Chatwoot - API protegida POST",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2592,
+        1472
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://chatwoot.example.invalid{{ $json.request.path }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpTemplatedCustomAuth",
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 10000
+        }
+      },
+      "id": "f00fba59-0437-40df-bc33-32edbf5c69f9",
+      "name": "Chatwoot - API protegida",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2592,
+        1664
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.ctx.job }}",
+                    "rightValue": "lookup",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "lookup"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.ctx.job }}",
+                    "rightValue": "cadastro",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "cadastro"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.ctx.job }}",
+                    "rightValue": "encerrar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "encerrar"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2c16309d-3a96-4b8b-91a2-13ccc1025005",
+      "name": "Retomar etapa original",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        2144,
+        2032
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = $input.first().json.ctx?.result;\nif (!result) throw new Error('Resultado da integração ausente');\nif (result.error) throw new Error(result.error);\nif (result.drop) return [];\nreturn [{json:result}];"
+      },
+      "id": "cd4009af-9a42-43ab-b447-f6c175d9c168",
+      "name": "GLPI: Consulta User",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        752
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "fc18c3c4-fcb5-4047-b9ae-a498e6926a7d",
+              "leftValue": "={{ $json.data.toString() }}",
+              "rightValue": "false",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1484a4d-23c8-473f-92e5-004480c8d042",
+      "name": "If",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1488,
+        944
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Lê da saída do nó Vars\nconst vars = $node[\"Vars\"]?.json || {};\n\nconst base = String(vars.N8N_FORM_URL || \"\").trim();\nif (!base) {\n  return [{ json: { error: \"N8N_FORM_URL não informado em Vars\", form_url: null } }];\n}\n\n// Sanitiza telefone para apenas dígitos\nconst sanitizePhone = (v) => (v ? String(v).replace(/\\D+/g, \"\") : \"\");\n\n// Monta os 4 parâmetros obrigatórios (sempre enviados)\nconst params = {\n  telefone: sanitizePhone(vars.telefone || \"\"),\n  email: String(vars.email || \"\"),\n  name: String(vars.name || \"\"),\n  conversation_id: String(vars.conversation_id ?? \"\"),\n};\n\n// Constrói a querystring manualmente (sem URLSearchParams)\nconst qs = Object.entries(params)\n  .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)\n  .join(\"&\");\n\n// URL final do formulário\nconst formUrl = `${base}?${qs}`;\n\nreturn [{ json: { form_url: formUrl, params } }];"
+      },
+      "id": "4eea6f17-9845-4426-8c7b-cac2c13bb0ef",
+      "name": "Form Cadastro",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1744,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chatwoot.example.invalid/api/v1/accounts/{{$item(0).$node[\"Vars\"].json.CHATWOOT_ACCOUNT_ID}}/conversations/{{$item(0).$node[\"Vars\"].json.conversation_id}}/custom_attributes",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpTemplatedCustomAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"custom_attributes\": {\n    \"step\": \"userCadastro\"\n  }\n}\n\n",
+        "options": {}
+      },
+      "id": "ee965424-f63a-48e0-9785-c98f0d3c903d",
+      "name": "CW: set step=userCadastro",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        1936,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chatwoot.example.invalid/api/v1/accounts/{{$item(0).$node['Vars'].json.CHATWOOT_ACCOUNT_ID}}/conversations/{{$item(0).$node['Vars'].json.conversation_id}}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpTemplatedCustomAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ content: $json.output ?? 'Olá! Para iniciar seu cadastro no suporte, qual é o nome da sua empresa?', message_type: 'outgoing', private: false }) }}",
+        "options": {}
+      },
+      "id": "6ef15c4c-0b50-495f-af85-f0d122734c1c",
+      "name": "CW: formCadastro",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        2128,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ ({ ctx: { job: \"encerrar\", phase: \"start\", input: { status: $(\"GLPI - Consultar entidade por empresa\").isExecuted ? $(\"GLPI - Consultar entidade por empresa\").first().json.status : null } } }) }}",
+        "options": {}
+      },
+      "id": "a426bfd9-3ac0-4d90-aaa7-e77b237e441a",
+      "name": "Iniciar encerramento protegido",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3488,
+        1856
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cadastro = $('GLPI - Consultar entidade por empresa');\nif (!cadastro.isExecuted || cadastro.first().json.enviar_botao !== true) return [];\nconst to = String($('Vars').first().json.telefone ?? '').replace(/\\D/g, '');\nif (!/^\\d{10,15}$/.test(to)) return [];\nreturn [{json:{to}}];"
+      },
+      "id": "a20f7760-56ac-48dc-8e6e-7f9178f17b18",
+      "name": "Preparar botão Confirmar cadastro",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2384,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "endpointUrl": "https://mcp.example.invalid/mcp",
+        "authentication": "bearerAuth",
+        "tool": {
+          "__rl": true,
+          "value": "send_buttons",
+          "mode": "list",
+          "cachedResultName": "send_buttons"
+        },
+        "inputMode": "json",
+        "jsonInput": "={{ JSON.stringify({to:$json.to,text:'Confirme se os dados do resumo estão corretos.',buttons:[{id:'cadastro_confirmar',text:'Confirmar cadastro'}]}) }}",
+        "options": {}
+      },
+      "id": "44b30c97-5a12-4a62-82be-f5ce16b25de6",
+      "name": "MCP Client",
+      "type": "@n8n/n8n-nodes-langchain.mcpClient",
+      "typeVersion": 1.1,
+      "position": [
+        2624,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chatwoot.example.invalid/api/v1/accounts/{{$item(0).$node[\"Vars\"].json.CHATWOOT_ACCOUNT_ID}}/conversations/{{$item(0).$node[\"Vars\"].json.conversation_id}}/custom_attributes",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpTemplatedCustomAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"custom_attributes\": {\n    \"step\": \"userSuporte\"\n  }\n}\n\n",
+        "options": {}
+      },
+      "id": "d0514f4a-179b-4934-a29e-eb50a0384f1d",
+      "name": "CW: set step=userSuporte",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        1760,
+        1136
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chatwoot.example.invalid/api/v1/accounts/{{$item(0).$node['Vars'].json.CHATWOOT_ACCOUNT_ID}}/conversations/{{$item(0).$node['Vars'].json.conversation_id}}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpTemplatedCustomAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"content\": \"Pronto, já identifiquei que você está falando da empresa  {{$item(0).$node['GLPI: Consulta User'].json.data[0]['77'] }}\\nPor favor, descreva resumidamente o problema que acontece.\",\n  \"message_type\": \"outgoing\",\n  \"private\": false\n}",
+        "options": {}
+      },
+      "id": "aaa9e0d2-5a7a-4f4c-b51b-6bcf4933e1e9",
+      "name": "CW: confirmation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        1952,
+        1136
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "8b2fb146-28ae-4c2a-abe9-8313fd1c55ac",
+      "name": "No Operation, do nothing1",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2160,
+        1136
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = $input.first().json.ctx?.result;\nif (!result) throw new Error('Resultado da integração ausente');\nif (result.error) throw new Error(result.error);\nif (result.drop) return [];\nreturn [{json:result}];"
+      },
+      "id": "dfee6d5b-fd18-4c70-9482-7057bf146f41",
+      "name": "GLPI - Consultar entidade por empresa",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1840,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = $input.first().json.ctx?.result;\nif (!result) throw new Error('Resultado da integração ausente');\nif (result.error) throw new Error(result.error);\nif (result.drop) return [];\nreturn [{json:result}];"
+      },
+      "id": "048beb00-3c38-4237-96c3-8344a70536dc",
+      "name": "CW: Encerrar IA após cadastro",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "4fe244d6-c5cc-430a-b02f-2fc733c9737c",
+              "leftValue": "={{ $('Vars').item.json.step }}",
+              "rightValue": "userSuporte",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "3df5163a-beb8-4cd1-969d-4e2c33f56957",
+              "leftValue": "={{ $json.mensagem }}",
+              "rightValue": "Pronto, já identifiquei",
+              "operator": {
+                "type": "string",
+                "operation": "notContains"
+              }
+            },
+            {
+              "id": "d0de4f20-4f5e-41e3-bdb5-1afa4bf6ecfb",
+              "leftValue": "={{ $json.mensagem }}",
+              "rightValue": "Suporte",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b2bcf664-54ec-43cd-903b-df8738f13ad4",
+      "name": "If2",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1216,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chatwoot.example.invalid/api/v1/accounts/{{$item(0).$node[\"Vars\"].json.CHATWOOT_ACCOUNT_ID}}/conversations/{{$item(0).$node[\"Vars\"].json.conversation_id}}/custom_attributes",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpTemplatedCustomAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"custom_attributes\": {\n    \"step\": \"atendente\"\n  }\n}\n\n",
+        "options": {}
+      },
+      "id": "c185f23c-f392-4e66-b4b8-277adc18e8f4",
+      "name": "CW: set step=atendente",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        1472,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://chatwoot.example.invalid/api/v1/accounts/{{$item(0).$node['Vars'].json.CHATWOOT_ACCOUNT_ID}}/conversations/{{$item(0).$node['Vars'].json.conversation_id}}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpTemplatedCustomAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"content\": \"Recebemos a descrição do seu problema.\\nDentro de instantes, um técnico seguirá com o atendimento.\",\n  \"message_type\": \"outgoing\",\n  \"private\": false\n}",
+        "options": {}
+      },
+      "id": "a8900443-0f59-455d-8491-3128c92038fc",
+      "name": "CW: Atendente",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        1664,
+        576
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "f3fa6064-7267-442b-8e96-7d8483d3bf07",
+      "name": "No Operation, do nothing2",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1824,
+        576
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "581def2c-eb6d-4f31-bac9-05fd6b9da6cb",
+      "name": "No Operation, do nothing",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1504,
+        752
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loop over input items and add a new field called 'myNewField' to the JSON of each one\nfor (const item of $input.all()) {\n  item.json.myNewField = 1;\n}\n\nreturn $input.all();"
+      },
+      "id": "84216a51-0069-45e6-9d4d-edcce6f8fba1",
+      "name": "Code in JavaScript",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        752
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\"ctx\":{\"job\":\"lookup\",\"phase\":\"start\",\"input\":{}}}",
+        "options": {}
+      },
+      "id": "5605d40e-acc3-49b6-8839-fe8e492f46de",
+      "name": "Iniciar consulta protegida",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1472,
+        2992
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "fc2e674e-a145-4297-bd2e-a3b535fe4fd2",
+      "name": "No Operation, do nothing3",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        688,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "id": "c3d8f5ed-6549-46fd-88eb-794dfa7367b1",
+      "name": "Resultado HTTP GLPI",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2816,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "id": "c3be5f32-fdf3-49cd-8f57-fe8ff12d9a4b",
+      "name": "Resultado HTTP Chatwoot",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2816,
+        1408
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validar Mensagem Recebida",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar Mensagem Recebida": {
+      "main": [
+        [
+          {
+            "node": "Bloquear Duplicados",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bloquear Duplicados": {
+      "main": [
+        [
+          {
+            "node": "Vars",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vars": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "É cadastro com IA?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "É cadastro com IA?": {
+      "main": [
+        [
+          {
+            "node": "IA - Cadastro GLPI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IA - Cadastro GLPI": {
+      "main": [
+        [
+          {
+            "node": "Iniciar cadastro protegido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "IA - Cadastro GLPI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redis Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "IA - Cadastro GLPI",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "think": {
+      "ai_tool": [
+        [
+          {
+            "node": "IA - Cadastro GLPI",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Iniciar cadastro protegido": {
+      "main": [
+        [
+          {
+            "node": "Planejar integração protegida",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Planejar integração protegida": {
+      "main": [
+        [
+          {
+            "node": "Destino da integração",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Destino da integração": {
+      "main": [
+        [
+          {
+            "node": "Contexto da chamada GLPI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Contexto da chamada Chatwoot",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Retomar etapa original",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contexto da chamada GLPI": {
+      "main": [
+        [
+          {
+            "node": "Escrever no GLPI?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Resultado HTTP GLPI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escrever no GLPI?": {
+      "main": [
+        [
+          {
+            "node": "GLPI - API protegida POST",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "GLPI - API protegida",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GLPI - API protegida POST": {
+      "main": [
+        [
+          {
+            "node": "Resultado HTTP GLPI",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "GLPI - API protegida": {
+      "main": [
+        [
+          {
+            "node": "Resultado HTTP GLPI",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Contexto da chamada Chatwoot": {
+      "main": [
+        [
+          {
+            "node": "Escrever no Chatwoot?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Resultado HTTP Chatwoot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escrever no Chatwoot?": {
+      "main": [
+        [
+          {
+            "node": "Chatwoot - API protegida POST",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Chatwoot - API protegida",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chatwoot - API protegida POST": {
+      "main": [
+        [
+          {
+            "node": "Resultado HTTP Chatwoot",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Chatwoot - API protegida": {
+      "main": [
+        [
+          {
+            "node": "Resultado HTTP Chatwoot",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Retomar etapa original": {
+      "main": [
+        [
+          {
+            "node": "GLPI: Consulta User",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "GLPI - Consultar entidade por empresa",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "CW: Encerrar IA após cadastro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GLPI: Consulta User": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Form Cadastro",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "CW: set step=userSuporte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Form Cadastro": {
+      "main": [
+        [
+          {
+            "node": "CW: set step=userCadastro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CW: set step=userCadastro": {
+      "main": [
+        [
+          {
+            "node": "CW: formCadastro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CW: formCadastro": {
+      "main": [
+        [
+          {
+            "node": "Iniciar encerramento protegido",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Preparar botão Confirmar cadastro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Iniciar encerramento protegido": {
+      "main": [
+        [
+          {
+            "node": "Planejar integração protegida",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar botão Confirmar cadastro": {
+      "main": [
+        [
+          {
+            "node": "MCP Client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CW: set step=userSuporte": {
+      "main": [
+        [
+          {
+            "node": "CW: confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CW: confirmation": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GLPI - Consultar entidade por empresa": {
+      "main": [
+        [
+          {
+            "node": "CW: formCadastro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "CW: set step=atendente",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CW: set step=atendente": {
+      "main": [
+        [
+          {
+            "node": "CW: Atendente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CW: Atendente": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Iniciar consulta protegida",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Iniciar consulta protegida": {
+      "main": [
+        [
+          {
+            "node": "Planejar integração protegida",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resultado HTTP GLPI": {
+      "main": [
+        [
+          {
+            "node": "Planejar integração protegida",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resultado HTTP Chatwoot": {
+      "main": [
+        [
+          {
+            "node": "Planejar integração protegida",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

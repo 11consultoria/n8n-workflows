@@ -16,3 +16,7 @@ O fluxo aceita as categorias `connectivity`, `access` e `workstation`, e as prio
 A lógica de classificação foi verificada localmente. A importação e a execução no n8n ficam para a homologação conjunta.
 
 [Documentação de importação e exportação do n8n](https://docs.n8n.io/workflows/export-import/)
+
+## Integrações Chatwoot e GLPI
+
+- [Cadastro e abertura de chamados](docs/chatwoot-glpi.md)
